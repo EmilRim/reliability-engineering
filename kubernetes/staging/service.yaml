@@ -1,0 +1,13 @@
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: keda-demo-staging
+  namespace: keda-demo
+spec:
+  selector:
+    app: keda-demo-staging
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
