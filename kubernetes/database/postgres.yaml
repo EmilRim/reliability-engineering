@@ -1,3 +1,4 @@
+
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -24,6 +25,12 @@ spec:
       labels:
         app: reliability-postgres
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: postgres
           image: postgres:17-alpine
@@ -40,9 +47,17 @@ spec:
                 secretKeyRef:
                   name: reliability-database
                   key: postgres-password
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
+            - name: postgres-init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
           readinessProbe:
             exec:
               command:
@@ -70,6 +85,9 @@ spec:
         - name: postgres-data
           persistentVolumeClaim:
             claimName: reliability-postgres-data
+        - name: postgres-init
+          configMap:
+            name: reliability-postgres-init
 ---
 apiVersion: v1
 kind: Service
@@ -83,3 +101,15 @@ spec:
       port: 5432
       targetPort: 5432
   type: ClusterIP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reliability-postgres-init
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS messages (
+        id BIGSERIAL PRIMARY KEY,
+        content TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
