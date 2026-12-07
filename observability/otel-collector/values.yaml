@@ -1,0 +1,39 @@
+﻿mode: deployment
+replicaCount: 1
+
+fullnameOverride: reliability-otel-collector
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+  tag: 0.166.0
+
+command:
+  name: otelcol-contrib
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+config:
+  exporters:
+    otlp_grpc/tempo:
+      endpoint: reliability-tempo.monitoring.svc.cluster.local:4317
+      tls:
+        insecure: true
+
+  service:
+    pipelines:
+      traces:
+        receivers:
+          - otlp
+          - jaeger
+          - zipkin
+        processors:
+          - memory_limiter
+          - batch
+        exporters:
+          - otlp_grpc/tempo
