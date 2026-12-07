@@ -1,8 +1,8 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: reliability-demo
-  namespace: keda-demo
 spec:
   selector:
     matchLabels:
@@ -15,22 +15,19 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
-
       containers:
         - name: reliability-demo
           image: emkatyte/reliability-demo:v1
           ports:
+            - containerPort: 8080
           env:
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: reliability-database
                   key: database-url
-
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://reliability-otel-collector.monitoring.svc.cluster.local:4317"
-            - containerPort: 8080
-
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -39,7 +36,6 @@ spec:
             capabilities:
               drop:
                 - ALL
-
           resources:
             requests:
               cpu: 50m
