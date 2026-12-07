@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"net"
 	"net/http"
 	"os"
@@ -58,6 +59,24 @@ func main() {
 
 	app := &App{DB: pool}
 
+	telemetryShutdown, err := initTelemetry(context.Background())
+	if err != nil {
+		fmt.Println("Failed to initialize telemetry:", err)
+		return
+	}
+
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			5*time.Second,
+		)
+		defer cancel()
+
+		if err := telemetryShutdown(shutdownCtx); err != nil {
+			fmt.Println("Telemetry shutdown error:", err)
+		}
+	}()
+
 	// Create a dedicated HTTP router.
 	mux := http.NewServeMux()
 
@@ -69,7 +88,7 @@ func main() {
 	// Create an HTTP server with a header timeout.
 	server := &http.Server{
 		Addr:              ":8080",
-		Handler:           mux,
+		Handler:           otelhttp.NewHandler(mux, "reliability-demo"),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -154,13 +173,18 @@ func (a *App) createMessageHandler(w http.ResponseWriter, r *http.Request) {
 	dbCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 
+	queryCtx, span := startDatabaseSpan(dbCtx, "INSERT")
+	defer span.End()
+
 	err := a.DB.QueryRow(
-		dbCtx,
+		queryCtx,
 		`INSERT INTO messages (content) VALUES ($1) RETURNING id`,
 		message.Content,
 	).Scan(&message.ID)
 
 	if err != nil {
+		recordDatabaseError(span, err)
+
 		fmt.Println("Failed to save message:", err)
 
 		if isDatabaseUnavailable(err) {
@@ -215,8 +239,11 @@ func (a *App) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
 	dbCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 
+	queryCtx, span := startDatabaseSpan(dbCtx, "SELECT")
+	defer span.End()
+
 	rows, err := a.DB.Query(
-		dbCtx,
+		queryCtx,
 		`SELECT id, content FROM messages
      ORDER BY id DESC
      LIMIT $1 OFFSET $2`,
@@ -225,6 +252,7 @@ func (a *App) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
 	)
 
 	if err != nil {
+		recordDatabaseError(span, err)
 		fmt.Println("Failed to retrieve messages:", err)
 
 		if isDatabaseUnavailable(err) {
@@ -235,6 +263,7 @@ func (a *App) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
 
 		return
 	}
+
 	defer rows.Close()
 
 	messages := make([]Message, 0)
@@ -243,6 +272,8 @@ func (a *App) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
 		var message Message
 
 		if err := rows.Scan(&message.ID, &message.Content); err != nil {
+			recordDatabaseError(span, err)
+			fmt.Println("Failed to scan message:", err)
 			http.Error(w, "Failed to read messages", http.StatusInternalServerError)
 			return
 		}
@@ -252,6 +283,7 @@ func (a *App) getMessagesHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := rows.Err(); err != nil {
 		fmt.Println("Failed to retrieve messages:", err)
+		recordDatabaseError(span, err)
 
 		if isDatabaseUnavailable(err) {
 			http.Error(w, "Database temporarily unavailable", http.StatusServiceUnavailable)

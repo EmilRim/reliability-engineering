@@ -6,3 +6,4 @@ namespace: reliability-demo
 resources:
   - app/deployment.yaml
   - app/service.yaml
+  - database/postgres.yaml
