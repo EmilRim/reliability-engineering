@@ -1,0 +1,43 @@
+﻿replicas: 1
+
+admin:
+  existingSecret: reliability-grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+
+persistence:
+  enabled: true
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.monitoring.svc.cluster.local
+        isDefault: true
+
+      - name: Loki
+        type: loki
+        access: proxy
+        url: http://reliability-loki:3100
+
+      - name: Tempo
+        type: tempo
+        access: proxy
+        url: http://reliability-tempo:3200
+
