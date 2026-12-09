@@ -1,4 +1,3 @@
-
 alertmanager:
   enabled: false
 
@@ -10,6 +9,18 @@ prometheus-node-exporter:
 
 prometheus-pushgateway:
   enabled: false
+
+configmapReload:
+  prometheus:
+    extraConfigmapMounts:
+      - name: slo-rules
+        mountPath: /etc/prometheus/slo-rules
+        subPath: ""
+        configMap: reliability-slo-rules
+        readOnly: true
+
+    extraVolumeDirs:
+      - /etc/prometheus/slo-rules
 
 server:
   replicaCount: 1
@@ -29,3 +40,19 @@ server:
     enabled: true
     size: 2Gi
     storageClass: local-path
+
+  extraConfigmapMounts:
+    - name: slo-rules
+      mountPath: /etc/prometheus/slo-rules
+      subPath: ""
+      configMap: reliability-slo-rules
+      readOnly: true
+
+serverFiles:
+  prometheus.yml:
+    rule_files:
+      - /etc/config/recording_rules.yml
+      - /etc/config/alerting_rules.yml
+      - /etc/config/rules
+      - /etc/config/alerts
+      - /etc/prometheus/slo-rules/*.yaml
