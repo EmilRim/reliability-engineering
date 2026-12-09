@@ -26,11 +26,11 @@ spec:
         app: reliability-postgres
     spec:
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 999
-        runAsGroup: 999
-        seccompProfile:
-          type: RuntimeDefault
+  	 runAsNonRoot: true
+  	 runAsUser: 70
+  	 runAsGroup: 70
+  	 seccompProfile:
+    	   type: RuntimeDefault
       containers:
         - name: postgres
           image: postgres:17-alpine
