@@ -14,7 +14,6 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -28,17 +27,10 @@ type Message struct {
 	Content string `json:"content"`
 }
 
-var requestCount atomic.Int64
-
 func (a *App) homeHandler(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("Request received:", r.URL.Path)
-	requestCount.Add(1)
-	fmt.Fprintf(w, "Hello! My KEDA demo application is running!\nTotal requests: %d\n", requestCount.Load())
-}
 
-func (a *App) metricsHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	fmt.Fprintf(w, "app_requests_total %d\n", requestCount.Load())
+	fmt.Fprintln(w, "Hello! My KEDA demo application is running!")
 }
 
 func main() {
@@ -81,14 +73,17 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", app.homeHandler)
-	mux.HandleFunc("/metrics", app.metricsHandler)
+	mux.HandleFunc("GET /metrics", metricsHandler)
 	mux.HandleFunc("POST /messages", app.createMessageHandler)
 	mux.HandleFunc("GET /messages", app.getMessagesHandler)
 
 	// Create an HTTP server with a header timeout.
 	server := &http.Server{
-		Addr:              ":8080",
-		Handler:           otelhttp.NewHandler(mux, "reliability-demo"),
+		Addr: ":8080",
+		Handler: otelhttp.NewHandler(
+			metricsMiddleware(mux),
+			"reliability-demo",
+		),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

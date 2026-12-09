@@ -17,7 +17,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: reliability-demo
-          image: emkatyte/reliability-demo:v1
+          image: emkatyte/reliability-demo:v2
           ports:
             - containerPort: 8080
           env:
