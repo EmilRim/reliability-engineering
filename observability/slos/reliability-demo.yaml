@@ -1,3 +1,4 @@
+
 version: "prometheus/v1"
 service: "reliability-demo"
 
@@ -9,14 +10,18 @@ slos:
   - name: "requests-availability"
     objective: 99.5
     description: "99.5% of HTTP requests succeed without a server error."
-
     sli:
       events:
         error_query: |
-          sum(rate(app_http_requests_total{status_code=~"5.."}[{{.window}}])) or vector(0)
+          (
+            sum(rate(app_http_requests_total{status_code=~"5.."}[{{.window}}])) or vector(0)
+          )
+          and
+          (
+            sum(rate(app_http_requests_total[{{.window}}])) > 0
+          )
         total_query: |
           sum(rate(app_http_requests_total[{{.window}}]))
-
     alerting:
       name: "ReliabilityDemoAvailability"
       page_alert:
@@ -29,19 +34,23 @@ slos:
   - name: "requests-latency"
     objective: 95
     description: "95% of HTTP requests complete within 500 milliseconds."
-
     sli:
       events:
         error_query: |
-          clamp_min(
-            sum(rate(app_http_request_duration_seconds_count[{{.window}}]))
-            -
-            sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[{{.window}}])),
-            0
+          (
+            clamp_min(
+              sum(rate(app_http_request_duration_seconds_count[{{.window}}]))
+              -
+              sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[{{.window}}])),
+              0
+            )
+          )
+          and
+          (
+            sum(rate(app_http_request_duration_seconds_count[{{.window}}])) > 0
           )
         total_query: |
           sum(rate(app_http_request_duration_seconds_count[{{.window}}]))
-
     alerting:
       name: "ReliabilityDemoLatency"
       page_alert:

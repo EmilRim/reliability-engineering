@@ -8,7 +8,13 @@ groups:
   rules:
   - record: slo:sli_error:ratio_rate5m
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[5m])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[5m])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[5m])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[5m]))
@@ -22,7 +28,13 @@ groups:
       sloth_window: 5m
   - record: slo:sli_error:ratio_rate30m
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[30m])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[30m])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[30m])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[30m]))
@@ -36,7 +48,13 @@ groups:
       sloth_window: 30m
   - record: slo:sli_error:ratio_rate1h
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[1h])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[1h])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[1h])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[1h]))
@@ -50,7 +68,13 @@ groups:
       sloth_window: 1h
   - record: slo:sli_error:ratio_rate2h
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[2h])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[2h])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[2h])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[2h]))
@@ -64,7 +88,13 @@ groups:
       sloth_window: 2h
   - record: slo:sli_error:ratio_rate6h
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[6h])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[6h])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[6h])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[6h]))
@@ -78,7 +108,13 @@ groups:
       sloth_window: 6h
   - record: slo:sli_error:ratio_rate1d
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[1d])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[1d])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[1d])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[1d]))
@@ -92,7 +128,13 @@ groups:
       sloth_window: 1d
   - record: slo:sli_error:ratio_rate3d
     expr: |
-      (sum(rate(app_http_requests_total{status_code=~"5.."}[3d])) or vector(0)
+      ((
+        sum(rate(app_http_requests_total{status_code=~"5.."}[3d])) or vector(0)
+      )
+      and
+      (
+        sum(rate(app_http_requests_total[3d])) > 0
+      )
       )
       /
       (sum(rate(app_http_requests_total[3d]))
@@ -233,11 +275,17 @@ groups:
   rules:
   - record: slo:sli_error:ratio_rate5m
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[5m]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[5m])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[5m]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[5m])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[5m])) > 0
       )
       )
       /
@@ -252,11 +300,17 @@ groups:
       sloth_window: 5m
   - record: slo:sli_error:ratio_rate30m
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[30m]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[30m])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[30m]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[30m])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[30m])) > 0
       )
       )
       /
@@ -271,11 +325,17 @@ groups:
       sloth_window: 30m
   - record: slo:sli_error:ratio_rate1h
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[1h]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[1h])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[1h]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[1h])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[1h])) > 0
       )
       )
       /
@@ -290,11 +350,17 @@ groups:
       sloth_window: 1h
   - record: slo:sli_error:ratio_rate2h
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[2h]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[2h])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[2h]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[2h])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[2h])) > 0
       )
       )
       /
@@ -309,11 +375,17 @@ groups:
       sloth_window: 2h
   - record: slo:sli_error:ratio_rate6h
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[6h]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[6h])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[6h]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[6h])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[6h])) > 0
       )
       )
       /
@@ -328,11 +400,17 @@ groups:
       sloth_window: 6h
   - record: slo:sli_error:ratio_rate1d
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[1d]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[1d])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[1d]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[1d])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[1d])) > 0
       )
       )
       /
@@ -347,11 +425,17 @@ groups:
       sloth_window: 1d
   - record: slo:sli_error:ratio_rate3d
     expr: |
-      (clamp_min(
-        sum(rate(app_http_request_duration_seconds_count[3d]))
-        -
-        sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[3d])),
-        0
+      ((
+        clamp_min(
+          sum(rate(app_http_request_duration_seconds_count[3d]))
+          -
+          sum(rate(app_http_request_duration_seconds_bucket{le="0.5"}[3d])),
+          0
+        )
+      )
+      and
+      (
+        sum(rate(app_http_request_duration_seconds_count[3d])) > 0
       )
       )
       /
