@@ -24,6 +24,8 @@ configmapReload:
 
 server:
   replicaCount: 1
+  extraFlags:
+  - web.enable-admin-api
 
   resources:
     requests:
